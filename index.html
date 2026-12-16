@@ -409,6 +409,21 @@ html.rot90 #app { inset: auto; top: 0; left: 0; width: 100vh; width: 100dvh; hei
   .node .df, .node .nt { font-size: 9px; }
 }
 
+/* maîtrise par difficulté */
+.node .mring { position: relative; display: block; }
+.node .pips { position: absolute; inset: 0; pointer-events: none; }
+.node .pip { position: absolute; width: 19px; height: 19px; margin: -9.5px 0 0 -9.5px; border-radius: 50%; display: grid; place-items: center; font-family: var(--cond); font-weight: 700; font-size: 10px; line-height: 1; color: #6d6a86; background: #12132a; border: 1.5px solid #3d3c52; box-shadow: 0 1px 3px #000; pointer-events: auto; }
+.node .pip.p0 { left: 2%; top: 22%; }
+.node .pip.p1 { left: 50%; top: -12%; }
+.node .pip.p2 { left: 98%; top: 22%; }
+.node .pip.on { color: #0b0c16; }
+.node .pip.p0.on { background: radial-gradient(circle at 35% 30%, #c9f5d0, #4fbf6a); border-color: #c9f5d0; box-shadow: 0 0 8px rgba(110, 220, 140, .8), 0 1px 3px #000; }
+.node .pip.p1.on { background: radial-gradient(circle at 35% 30%, #fff0b8, #e0a83a); border-color: #fff0b8; box-shadow: 0 0 8px rgba(246, 207, 94, .85), 0 1px 3px #000; }
+.node .pip.p2.on { background: radial-gradient(circle at 35% 30%, #f1dcff, #9a5cf0); border-color: #f1dcff; color: #fff; box-shadow: 0 0 9px rgba(185, 138, 255, .9), 0 1px 3px #000; }
+.node:hover .pip { transform: scale(1.08); }
+.diff .d3 { font-style: normal; color: #f6cf5e; font-size: .85em; letter-spacing: 1px; margin-left: 4px; }
+.mastered { margin: 6px auto 0; display: inline-block; padding: 4px 12px; border-radius: 999px; font-family: var(--cond); text-transform: uppercase; letter-spacing: .08em; font-size: 12px; color: #f6cf5e; border: 1px solid rgba(246, 207, 94, .45); background: rgba(246, 207, 94, .08); }
+
 </style>
 </head>
 <body>
@@ -7887,6 +7902,12 @@ var VUI = (function () {
     $('#homeEndless').textContent = U.endlessOpen() ? (P.best.grande ? 'record ' + P.best.grande : 'la Grande Brume') : 'verrouillée';
   }
 
+
+  /* ---------- maîtrise par difficulté (3 étoiles) ---------- */
+  const SDK = [['flaneur', 'F'], ['veilleur', 'V'], ['insomniaque', 'I']];
+  const sdOf = id => ((P.sd || {})[id]) || {};
+  const masterPips = id => { const o = sdOf(id); return `<span class="pips">${SDK.map(([k, l], j) => `<span class="pip p${j}${(o[k] || 0) >= 3 ? ' on' : ''}" title="${esc(V.DIFFS[k].name)} : ${(o[k] || 0) >= 3 ? '3 étoiles obtenues' : 'pas encore 3 étoiles'}">${l}</span>`).join('')}</span>`; };
+  const masterTxt = id => { const o = sdOf(id), m = SDK.filter(([k]) => (o[k] || 0) >= 3).map(([k]) => V.DIFFS[k].name); return m.length ? `, 3 étoiles en ${m.join(', ')}` : ''; };
   /* ---------- carte de campagne : trois actes ---------- */
   const NODES = {
     1: { quais: [40, 68], faubourg: [66, 58], butte: [80, 26], halles: [52, 36], gare: [27, 22], expo: [14, 56] },
@@ -7912,14 +7933,14 @@ var VUI = (function () {
       const [px, py] = NODES[curAct][L.id], st = P.stars[L.id] || 0, open = U.unlocked(i);
       const b = document.createElement('button'); b.type = 'button'; b.className = 'node' + (open ? '' : ' locked');
       b.style.left = px + '%'; b.style.top = py + '%';
-      b.setAttribute('aria-label', `Nuit ${i + 1} : ${L.name}${open ? `, ${st} étoile(s)` : ', verrouillée'}`);
-      b.innerHTML = `<span class="disc">${open ? (i + 1) : '·'}</span><span class="nm">${esc(L.name)}</span><span class="st">${'★'.repeat(st)}<i>${'★'.repeat(3 - st)}</i></span>${P.defis[L.id] ? '<span class="df">défi relevé</span>' : ''}${L.newTower && open ? `<span class="nt">${esc(V.TOWERS[L.newTower].name)}</span>` : ''}`;
+      b.setAttribute('aria-label', `Nuit ${i + 1} : ${L.name}${open ? `, ${st} étoile(s)${masterTxt(L.id)}` : ', verrouillée'}`);
+      b.innerHTML = `<span class="mring"><span class="disc">${open ? (i + 1) : '·'}</span>${open ? masterPips(L.id) : ''}</span><span class="nm">${esc(L.name)}</span><span class="st">${'★'.repeat(st)}<i>${'★'.repeat(3 - st)}</i></span>${P.defis[L.id] ? '<span class="df">défi relevé</span>' : ''}${L.newTower && open ? `<span class="nt">${esc(V.TOWERS[L.newTower].name)}</span>` : ''}`;
       b.addEventListener('click', () => { SND.sfx('click'); if (!open) { U.toast('Gagne la nuit précédente pour ouvrir celle-ci.'); return; } brief(i); });
       map.appendChild(b);
     });
     drawCampMap();
     const row = $('#campRow');
-    row.innerHTML = `<button class="btn" type="button" id="campEndless">Nuit sans fin${U.endlessOpen() ? '' : ' · verrouillée'}</button><button class="btn ghost" type="button" id="campAtelier">Atelier des brevets</button><span class="muted" style="font-size:14px">Une étoile par victoire, deux à moitié des lumières, trois presque intactes. Chaque étoile et chaque défi relevé valent un brevet.</span>`;
+    row.innerHTML = `<button class="btn" type="button" id="campEndless">Nuit sans fin${U.endlessOpen() ? '' : ' · verrouillée'}</button><button class="btn ghost" type="button" id="campAtelier">Atelier des brevets</button><span class="muted" style="font-size:14px">Une étoile par victoire, deux à moitié des lumières, trois presque intactes. Les trois pastilles autour d'une nuit (F, V, I) s'allument quand tu y as fait 3 étoiles en Flâneur, Veilleur ou Insomniaque. Chaque étoile et chaque défi relevé valent un brevet.</span>`;
     $('#campEndless').onclick = endlessPick;
     $('#campAtelier').onclick = () => show('atelier');
   }
@@ -7995,7 +8016,7 @@ var VUI = (function () {
       <div class="brief-grid"><div><h4>${fixed ? 'Tes machines' : `Ton jeu de machines · <span id="bN">${load.length}</span> / ${maxN}`}</h4><div class="chips loadout" id="bTow"></div>${fixed ? '' : '<p class="muted" style="font-size:12px;margin:4px 0 0">Touche une famille pour l\'ajouter ou la retirer.</p>'}</div><div><h4>La Brume attendue</h4><div class="chips" id="bEn"></div></div></div>
       ${endless ? `<div class="defi">Record : ${P.best[mapId] ? 'vague ' + P.best[mapId] : 'aucun'} · paliers atteints : ${P.miles[mapId] || 0} / ${mapId === 'grande' ? U.ENDLESS_MILES.length : 3} (un brevet chacun, vagues ${U.ENDLESS_MILES.slice(0, mapId === 'grande' ? 99 : 3).join(', ')})</div>` : `<div class="defi"><b>Défi :</b> ${esc(L.defi.text)} ${P.defis[L.id] ? '✓ relevé' : ''}</div>`}
       <h4 class="kicker" style="margin-top:12px">Difficulté</h4>
-      <div class="diffs">${Object.entries(V.DIFFS).map(([k, d]) => `<button type="button" class="diff${k === diff ? ' on' : ''}" data-d="${k}"><b>${esc(d.name)}</b><span>${esc(d.desc)}</span></button>`).join('')}</div>
+      <div class="diffs">${Object.entries(V.DIFFS).map(([k, d]) => `<button type="button" class="diff${k === diff ? ' on' : ''}" data-d="${k}"><b>${esc(d.name)}${!endless && (sdOf(L.id)[k] || 0) >= 3 ? ' <em class="d3">★★★</em>' : ''}</b><span>${esc(d.desc)}</span></button>`).join('')}</div>
       <div class="actions"><button class="btn ghost" type="button" data-a="no">Retour</button><button class="btn gold" type="button" data-a="go">Commencer la nuit</button></div>`);
     const bt = c.querySelector('#bTow');
     const fams = fixed || unl;
@@ -8064,11 +8085,13 @@ var VUI = (function () {
     const G = U.G; if (!G) return;
     const w = G.w, s = w.s, L = w.L, won = s.status === 'won', endless = s.mode === 'endless';
     const before = U.brevetsTotal();
-    let stars = 0, defi = false, record = false;
+    let stars = 0, defi = false, record = false, newMaster = false;
     if (endless) { if (!P.best[L.id] || s.wave > P.best[L.id]) { record = !!P.best[L.id] || s.wave > 1; P.best[L.id] = Math.max(P.best[L.id] || 0, s.wave); } }
     else if (won) {
       stars = V.starsOf(s); defi = w.defiDone();
       P.stars[L.id] = Math.max(P.stars[L.id] || 0, stars);
+      const sd = P.sd || (P.sd = {}), so = sd[L.id] || (sd[L.id] = {});
+      newMaster = stars >= 3 && (so[s.diff] || 0) < 3; so[s.diff] = Math.max(so[s.diff] || 0, stars);
       if (defi) P.defis[L.id] = true;
     }
     for (const k in s.found) P.found[k] = 1;
@@ -8079,7 +8102,7 @@ var VUI = (function () {
     const title = endless ? `Tenu jusqu'à la vague ${s.wave}` : won ? 'L\'aube se lève' : 'La nuit l\'emporte';
     const sub = endless ? (record ? 'Nouveau record pour cette carte !' : `Record : vague ${P.best[L.id]}`) + (s.muts.length ? ` La Brume avait muté ${s.muts.length} fois.` : '') : won ? `La Lanterne ${L.of} brille encore. ${['', 'La ville a souffert.', 'Belle veille.', 'Une veille parfaite.'][stars]}${G.lv === V.LEVELS.length - 1 ? ' Le Cœur de la Brume est éteint : Lutèce est sauvée.' : V.LEVELS[G.lv + 1] && V.LEVELS[G.lv + 1].act !== L.act ? ' Un nouvel acte s\'ouvre.' : ''}` : `Les lumières ${L.of} se sont éteintes à la vague ${s.wave}.`;
     const c = modal(`<div class="kicker">${esc(L.name)} · ${esc(V.DIFFS[s.diff].name)}</div><h2 class="${won || endless ? 'gild' : ''}">${esc(title)}</h2><p>${esc(sub)}</p>
-      ${!endless && won ? `<div class="endstars">${[0, 1, 2].map(k => ICON.star.replace('<svg', `<svg data-k="${k}"`)).join('')}</div>` : ''}
+      ${newMaster ? `<div class="mastered">Maîtrise ${esc(V.DIFFS[s.diff].name)} : 3 étoiles dans cette difficulté</div>` : ''}${!endless && won ? `<div class="endstars">${[0, 1, 2].map(k => ICON.star.replace('<svg', `<svg data-k="${k}"`)).join('')}</div>` : ''}
       <div class="endstats"><div><b>${s.stats.kills}</b><small>Brume détruite</small></div><div><b>${s.lives}/${s.livesMax}</b><small>Lumières</small></div><div><b>${s.stats.spent}</b><small>Ferraille investie</small></div><div><b>${mins}:${String(secs).padStart(2, '0')}</b><small>Durée</small></div></div>
       ${!endless ? `<div class="defi"><b>Défi :</b> ${esc(L.defi.text)} ${won ? (defi ? '✓ relevé' : '✗ manqué') : ''}</div>` : ''}
       ${gained > 0 ? `<p style="color:#f6cf5e">+${gained} brevet${gained > 1 ? 's' : ''} pour l'Atelier.</p>` : ''}
@@ -8239,7 +8262,7 @@ var VUI = (function () {
     $('#sVol').onchange = () => SND.sfx('coin');
     $('#sAmb').onchange = e => { s.ambient = e.target.checked; SND.init(); SND.ambient(s.ambient); save(); };
     $('#sQ').onchange = e => { s.quality = e.target.checked ? 1 : 0; R.quality = s.quality ? 1 : 0.4; save(); };
-    $('#sReset').onclick = () => confirmBox('Effacer toute la progression ?', 'Étoiles, défis, brevets, Arsenal et Bestiaire repartiront de zéro.', 'Effacer', () => { const keep = P.settings; for (const k of Object.keys(P)) delete P[k]; Object.assign(P, { v: 2, miles: {}, loadout: ['gun', 'mortar', 'tesla', 'cryo', 'phare'], stars: {}, defis: {}, best: {}, patents: {}, found: {}, seen: {}, settings: keep, tuto: {}, plays: 0 }); save(); U.toast('Progression effacée.'); });
+    $('#sReset').onclick = () => confirmBox('Effacer toute la progression ?', 'Étoiles, défis, brevets, Arsenal et Bestiaire repartiront de zéro.', 'Effacer', () => { const keep = P.settings; for (const k of Object.keys(P)) delete P[k]; Object.assign(P, { sd: {}, v: 2, miles: {}, loadout: ['gun', 'mortar', 'tesla', 'cryo', 'phare'], stars: {}, defis: {}, best: {}, patents: {}, found: {}, seen: {}, settings: keep, tuto: {}, plays: 0 }); save(); U.toast('Progression effacée.'); });
   }
   R.quality = P.settings.quality ? 1 : 0.4;
 
